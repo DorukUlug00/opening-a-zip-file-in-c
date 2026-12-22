@@ -1,4 +1,4 @@
-#include <stido.h>
+#include <stdio.h>
 #include <stdint.h>
 #include <stdbool.h>
 #include <string.h>
@@ -25,6 +25,10 @@ typedef struct {
 string8 read_file(const char* path);
 
 int main (void) {
+    string8 test0_gz = read_file("test0.gz");
+    string8 test1_gz = read_file("test1.gz");
+
+    printf("%ld, %ld\n", test0_gz.size, test1_gz.size);
 
     return 0;
 }
@@ -32,6 +36,11 @@ int main (void) {
 string8 read_file(const char* path) {
     string8 out = { 0 };
     FILE* f = fopen(path, "rb"); // binary read
+
+    if (f == NULL) {
+        perror("Could not open file");
+        exit(-1);
+    }
 
     fseek(f, 0, SEEK_END); // go to end
     u64 size = ftell(f); // get current position of the file pointer
