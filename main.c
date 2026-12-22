@@ -182,7 +182,7 @@ typedef struct {
 #define MAX_BITS 15
 
 void build_huff_tree(generic_huff_node* nodes, u32 node_count) {
-    u32 bl_count[MAX_BIT + 1] = { 0 };
+    u32 bl_count[MAX_BITS + 1] = { 0 };
 
     for (u32 i=0; i < node_count; i++) {
         bl_count[nodes[i].len]++;
@@ -207,6 +207,38 @@ void build_huff_tree(generic_huff_node* nodes, u32 node_count) {
     }
 }
 
+u64 _huff_impl(
+    bitstream* bs,
+    u8* out,
+    u64 pos,
+    generic_huff_node* ll_nodes,
+    generic_huff_node* dist_nodes
+) {
+    return pos;
+}
+
+u64 _dynamic_block(bitstream* bs, u8* out, u64 pos) {
+    return pos;
+}
+
+u64 _fixed_block(bitstream* bs, u8* out, u64 pos) {
+    generic_huff_node ll_nodes[288] = { 0 };
+    generic_huff_node dist_nodes[32] = { 0 };
+
+    for (u32 i=0; i<=143; i++) {ll_nodes[i].len = 8; }
+    for (u32 i=144; i<=255; i++) {ll_nodes[i].len = 9; }
+    for (u32 i=256; i<=279; i++) {ll_nodes[i].len = 7; }
+    for (u32 i=280; i<=287; i++) {ll_nodes[i].len = 8; }
+
+    for (u32 i=0; i<32; i++) {dist_nodes[i].len = 5; }
+
+    build_huff_tree(ll_nodes, 288);
+    build_huff_tree(dist_nodes, 32);
+    
+    return _huff_impl(bs, out, pos, ll_nodes, dist_nodes);
+}
+
+
 void inflate(string8 input, string8 out) {
     bitstream bs = bs_init(input);
 
@@ -222,8 +254,13 @@ void inflate(string8 input, string8 out) {
         
         switch (block_type) {
             case 0b00: break; // no compression
-            case 0b01: break; // fixed huffman codes
-            case 0b10: break; // dynamic huffman codes
+            case 0b01: { // fixed huffman codes
+                pos = _fixed_block(&bs, out.str, pos);
+                break;
+            };
+            case 0b10: { // dynamic huffman codes
+                pos = _dynamic_block(&bs, out.str, pos);
+            };
             case 0b11: break; // reserved
         }
 
