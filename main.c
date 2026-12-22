@@ -24,6 +24,7 @@ typedef struct {
 
 string8 read_file(const char* path);
 string8 gunzip(string8 input);
+void inflate(string8 input, string8 out);
 
 int main (void) {
     string8 test0_gz = read_file("test0.gz");
@@ -69,6 +70,7 @@ string8 gunzip(string8 input) {
 
     u32 block_offset = 10; // skip fixed header
 
+    // flags provide an additional variable length to the fixed header
     if (flags & FEXTRA) {
         u16 xlen = *(u16*)(input.str + 10);
         block_offset += 2 + xlen;
@@ -80,7 +82,8 @@ string8 gunzip(string8 input) {
     
     if (flags & FHCRC) { block_offset += 2; }
 
-    u32 isize = *(u32*)(input.str + input.size - 4);
+    // 4 byte (32 bits) that stores the size of original uncompressed data module 2^32
+    u32 isize = *(u32*)(input.str + input.size - 4); 
 
     string8 out = {
         .size = isize,
@@ -88,9 +91,11 @@ string8 gunzip(string8 input) {
     } // allocate memory where the decompressed data will be written
 
     string8 deflate_block = {
-        .size = input.size - block_offset - 8,
+        .size = input.size - block_offset - 8, // 8 bytes = 4 bytes Checksum + 4 bytes isize
         .str = input.str + block_offset // the pointer to the first byte of the compressed data
     }
+
+    inflate(deflate_block, out);
 
     return out;
 }
