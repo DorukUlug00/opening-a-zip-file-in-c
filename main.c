@@ -23,6 +23,7 @@ typedef struct {
 } string8;
 
 string8 read_file(const char* path);
+string8 gunzip(string8 input);
 
 int main (void) {
     string8 test0_gz = read_file("test0.gz");
@@ -52,6 +53,44 @@ string8 read_file(const char* path) {
     fread(out.str, 1, out.size, f);
 
     fclose(f);
+
+    return out;
+}
+
+#define FTEXT       0b00001 // file contains text data
+#define FHCRC       0b00010 // header crc16 is present
+#define FEXTRA      0b00100 // extra field is present
+#define FNAME       0b01000 // original filename is present
+#define FCOMMENT    0b10000 // file comment is present
+
+// fixed GZIP header = 10 bytes
+string8 gunzip(string8 input) {
+    u8 flags = input.str[3];
+
+    u32 block_offset = 10; // skip fixed header
+
+    if (flags & FEXTRA) {
+        u16 xlen = *(u16*)(input.str + 10);
+        block_offset += 2 + xlen;
+    }
+
+    if (flags & FNAME) { while (input.str[block_offset++]); } // continue until you face null terminator
+    
+    if (flags & FCOMMENT) { while (input.str[block_offset++]); }// continue until you face null terminator
+    
+    if (flags & FHCRC) { block_offset += 2; }
+
+    u32 isize = *(u32*)(input.str + input.size - 4);
+
+    string8 out = {
+        .size = isize,
+        .str = malloc(isize)
+    } // allocate memory where the decompressed data will be written
+
+    string8 deflate_block = {
+        .size = input.size - block_offset - 8,
+        .str = input.str + block_offset // the pointer to the first byte of the compressed data
+    }
 
     return out;
 }
