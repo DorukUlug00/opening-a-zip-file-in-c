@@ -111,3 +111,69 @@ u16 reverse_u16(u16 n) {
 }
 
 #define reverse_bits(n, bits) (reverse_u16(n) >> (16 - bits));
+
+typedef struct {
+    string8 backing,
+    u64 bit_pos,
+    u64 bit_size
+} bitstream;
+
+bitstream bs_init(string8 backing) {
+    return (bitstream) {
+        .backing = backing,             // underlying compressed data
+        .bit_pos = 0,                   // the current position in bits
+        .bit_size = backing.size * 8    // total number of bits available
+    };
+}
+
+u32 bit_masks[] = {
+    0b000000000000000,
+    0b000000000000001,
+    0b000000000000011,
+    0b000000000000111,
+    0b000000000001111,
+    0b000000000011111,
+    0b000000000111111,
+    0b000000001111111,
+    0b000000011111111,
+    0b000000111111111,
+    0b000001111111111,
+    0b000011111111111,
+    0b000111111111111,
+    0b001111111111111,
+    0b011111111111111,
+    0b111111111111111
+};
+
+// reads the next nbits without advancing
+u32 bs_peek(bitstream* bs, u8 nbits) {
+    if (nbits >= 16) {
+        perror("Mask is 16 bits long");
+        exit(-1);
+    }
+    u64 byte_pos = bs->bit_pos >> 3; // divide by 8 
+    u32 bits = *(u32*)(bs->backing.str + byte_pos); // get the next for 4 byte including the byte we are in
+    
+    bits >>= bs->bit_pos % 8; // we get rid of the bits that are before our current bit but in the same byte
+
+    return bits & bit_masks[nbits]; // mask the parts that we do not want to see
+}
+
+// samea as peek but we actually move the bit pos as well
+u32 bs_take(bitstream* bs, u8 nbits) {
+    if (nbits >= 16) {
+        perror("Mask is 16 bits long");
+        exit(-1);
+    }
+    u64 byte_pos = bs->bit_pos >> 3; // divide by 8
+    u32 bits = *(u32*)(bs->backing.str + byte_pos);
+    
+    bits >>= bs->bit_pos % 8;
+    bs->bit_pos += nbits;
+
+    return bits & bit_masks[nbits];
+}
+
+void inflate(string8 input, string8 out) {
+    bitstream bs = bs_init(input);
+}
