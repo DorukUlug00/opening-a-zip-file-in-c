@@ -17,9 +17,34 @@ typedef uint64_t u64;
 typedef i8 b8;
 typedef i32 b32;
 
+typedef struct {
+    u8* str;
+    u64 size;
+} string8;
+
+string8 read_file(const char* path);
+
 int main (void) {
 
     return 0;
+}
+
+string8 read_file(const char* path) {
+    string8 out = { 0 };
+    FILE* f = fopen(path, "rb"); // binary read
+
+    fseek(f, 0, SEEK_END); // go to end
+    u64 size = ftell(f); // get current position of the file pointer
+    fseek(f, 0, SEEK_SET); // go back to beginning
+
+    out.size = size;
+    out.str = malloc(size);
+
+    fread(out.str, 1, out.size, f);
+
+    fclose(f);
+
+    return out;
 }
 
 u16 reverse_u16(u16 n) {
@@ -31,3 +56,5 @@ u16 reverse_u16(u16 n) {
 
     return o;
 }
+
+#define reverse_bits(n, bits) (reverse_u16(n) >> (16 - bits));
