@@ -88,12 +88,12 @@ string8 gunzip(string8 input) {
     string8 out = {
         .size = isize,
         .str = malloc(isize)
-    } // allocate memory where the decompressed data will be written
+    }; // allocate memory where the decompressed data will be written
 
     string8 deflate_block = {
         .size = input.size - block_offset - 8, // 8 bytes = 4 bytes Checksum + 4 bytes isize
         .str = input.str + block_offset // the pointer to the first byte of the compressed data
-    }
+    };
 
     inflate(deflate_block, out);
 
@@ -113,9 +113,9 @@ u16 reverse_u16(u16 n) {
 #define reverse_bits(n, bits) (reverse_u16(n) >> (16 - bits));
 
 typedef struct {
-    string8 backing,
-    u64 bit_pos,
-    u64 bit_size
+    string8 backing;
+    u64 bit_pos;
+    u64 bit_size;
 } bitstream;
 
 bitstream bs_init(string8 backing) {
@@ -174,6 +174,59 @@ u32 bs_take(bitstream* bs, u8 nbits) {
     return bits & bit_masks[nbits];
 }
 
+typedef struct {
+    u16 len;
+    u16 code;
+} generic_huff_node;
+
+#define MAX_BITS 15
+
+void build_huff_tree(generic_huff_node* nodes, u32 node_count) {
+    u32 bl_count[MAX_BIT + 1] = { 0 };
+
+    for (u32 i=0; i < node_count; i++) {
+        bl_count[nodes[i].len]++;
+    } // count code lengths
+    
+    u32 next_code[MAX_BITS + 1] = { 0 };
+    
+    u32 code = 0;
+
+    // calculate the code for each len count
+    bl_count[0] = 0;
+    for (u32 bits = 1; bits <= MAX_BITS; bits++) {
+        code = (code + bl_count[bits-1] << 1);
+        next_code[bits] = code;
+    }
+
+    // assing huffman codes to the nodes
+    for (u32 n=0; n<node_count; n++) {
+        if (nodes[n].len != 0) {
+            nodes[n].code = next_code[nodes[n].len]++;
+        }
+    }
+}
+
 void inflate(string8 input, string8 out) {
     bitstream bs = bs_init(input);
+
+    u64 pos = 0;
+
+    b32 last_block = false;
+
+    while (!last_block) {
+        last_block = bs_take(&bs, 1); // 1 if last block
+        u32 block_type = bs_take(&bs, 2); // how is this data compressed
+
+        printf("Block type: %u\n", block_type);
+        
+        switch (block_type) {
+            case 0b00: break; // no compression
+            case 0b01: break; // fixed huffman codes
+            case 0b10: break; // dynamic huffman codes
+            case 0b11: break; // reserved
+        }
+
+        exit(1);
+    }
 }
