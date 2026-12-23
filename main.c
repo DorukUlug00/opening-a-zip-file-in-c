@@ -330,6 +330,31 @@ u64 _huff_impl(
             ll_lut[index] = lut_node;
         }
     }
+
+    for (u32 i=0; i < 286; i++) {
+        u32 len = dist_nodes[i].len;
+        u32 code = dist_nodes[i].code;
+
+        if (len == 0) {continue; }
+
+        ll_lut_node lut_node = {
+            .bits_used = len,
+            .extra_bits = dist_extras[i - 287],
+            .dist_base = dist_bases[i - 287]
+        };
+
+        u32 leftover_bits = max_dist_bits - len;
+        u32 leftover_max = (1 << leftover_bits) - 1;
+
+        for (u32 leftover = 0; leftover <= leftover_max; leftover++) {
+            u32 index = reverse_bits(
+                (code << leftover_bits) | leftover,
+                max_dist_bits
+            );
+
+            dist_lut[index] = lut_node;
+        }
+    }
 }
 
 u64 _dynamic_block(bitstream* bs, u8* out, u64 pos) {
