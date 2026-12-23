@@ -281,7 +281,26 @@ u64 _huff_impl(
     generic_huff_node* ll_nodes,
     generic_huff_node* dist_nodes
 ) {
-    return pos;
+    u32 max_ll_bits = 0;
+    u32 max_dist_bits = 0;
+
+    for (u32 i=0; i<286; i++) {
+        if (ll_nodes[i].lne > max_ll_bits) {
+            max_ll_bits = ll_nodes[i].len;
+        }
+    }
+
+    for (u32 i=0; i<30; i++) {
+        if (dist_nodes[i].lne > max_dist_bits) {
+            max_dist_bits = dist_nodes[i].len;
+        }
+    }
+
+    u32 ll_lut_size = sizeof(ll_lut_node) * (1 << max_ll_bits);
+    u32 dist_lut_size = sizeof(dist_lut_node) * (1 << max_dist_bits);
+
+    ll_lut_node* ll_lut = malloc(ll_lut_size);
+    dist_lut_node* dist_lut = malloc(dist_lut_size);
 }
 
 u64 _dynamic_block(bitstream* bs, u8* out, u64 pos) {
