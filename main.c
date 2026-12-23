@@ -212,7 +212,7 @@ typedef struct {
     u8 bits_used;
     u8 extra_bits;
     u16 length_base;
-} ll_nut_node;
+} ll_lut_node;
 
 typedef struct {
     u8 bits_used;
@@ -285,13 +285,13 @@ u64 _huff_impl(
     u32 max_dist_bits = 0;
 
     for (u32 i=0; i<286; i++) {
-        if (ll_nodes[i].lne > max_ll_bits) {
+        if (ll_nodes[i].len > max_ll_bits) {
             max_ll_bits = ll_nodes[i].len;
         }
     }
 
     for (u32 i=0; i<30; i++) {
-        if (dist_nodes[i].lne > max_dist_bits) {
+        if (dist_nodes[i].len > max_dist_bits) {
             max_dist_bits = dist_nodes[i].len;
         }
     }
@@ -301,6 +301,35 @@ u64 _huff_impl(
 
     ll_lut_node* ll_lut = malloc(ll_lut_size);
     dist_lut_node* dist_lut = malloc(dist_lut_size);
+
+    memset(ll_lut, 0, ll_lut_size);
+    memset(dist_lut, 0, dist_lut_size);
+
+    for (u32 i=0; i < 286; i++) {
+        u32 len = ll_nodes[i].len;
+        u32 code = ll_nodes[i].code;
+
+        if (len == 0) {continue; }
+
+        ll_lut_node lut_node = {
+            .code = i,
+            .bits_used = len,
+            .extra_bits = i <= 257 ? 0 : ll_extras[i - 287],
+            .length_base = i <= 257 ? 0 : ll_bases[i - 287]
+        };
+
+        u32 leftover_bits = max_ll_bits - len;
+        u32 leftover_max = (1 << leftover_bits) - 1;
+
+        for (u32 leftover = 0; leftover <= leftover_max; leftover++) {
+            u32 index = reverse_bits(
+                (code << leftover_bits) | leftover,
+                max_ll_bits
+            );
+
+            ll_lut[index] = lut_node;
+        }
+    }
 }
 
 u64 _dynamic_block(bitstream* bs, u8* out, u64 pos) {
