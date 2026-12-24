@@ -31,6 +31,9 @@ int main (void) {
     string8 test1_gz = read_file("test1.gz");
 
     printf("%ld, %ld\n", test0_gz.size, test1_gz.size);
+    string8 test0 = gunzip(test0_gz);
+
+    printf("%.*s", (int)test0.size, test0.str);
 
     return 0;
 }
@@ -102,10 +105,11 @@ string8 gunzip(string8 input) {
 
 u16 reverse_u16(u16 n) {
     u16 o = n;
-    o = ((o & 0xAAAA) >> 1) | ((o & 0x5555) >> 1); // swap adjacent bits
-    o = ((o & 0xCCCC) >> 2) | ((o & 0x3333) >> 2); // swap groups of 2
-    o = ((o & 0xF0F0) >> 4) | ((o & 0x0F0F) >> 4); // swap groups of 4
-    o = ((o & 0xFF00) >> 8) | ((o & 0x00FF) >> 8); // swap groups of 8
+
+    o = ((o & 0xAAAA) >> 1) | ((o & 0x5555) << 1);
+    o = ((o & 0xCCCC) >> 2) | ((o & 0x3333) << 2);
+    o = ((o & 0xF0F0) >> 4) | ((o & 0x0F0F) << 4);
+    o = ((o & 0xFF00) >> 8) | ((o & 0x00FF) << 8);
 
     return o;
 }
@@ -314,8 +318,8 @@ u64 _huff_impl(
         ll_lut_node lut_node = {
             .code = i,
             .bits_used = len,
-            .extra_bits = i <= 257 ? 0 : ll_extras[i - 287],
-            .length_base = i <= 257 ? 0 : ll_bases[i - 287]
+            .extra_bits = i < 257 ? 0 : ll_extras[i - 257],
+            .length_base = i < 257 ? 0 : ll_bases[i - 257]
         };
 
         u32 leftover_bits = max_ll_bits - len;
@@ -331,16 +335,16 @@ u64 _huff_impl(
         }
     }
 
-    for (u32 i=0; i < 286; i++) {
+    for (u32 i=0; i < 30; i++) {
         u32 len = dist_nodes[i].len;
         u32 code = dist_nodes[i].code;
 
         if (len == 0) {continue; }
 
-        ll_lut_node lut_node = {
+        dist_lut_node dist_node = {
             .bits_used = len,
-            .extra_bits = dist_extras[i - 287],
-            .dist_base = dist_bases[i - 287]
+            .extra_bits = dist_extras[i],
+            .dist_base = dist_bases[i]
         };
 
         u32 leftover_bits = max_dist_bits - len;
@@ -352,7 +356,7 @@ u64 _huff_impl(
                 max_dist_bits
             );
 
-            dist_lut[index] = lut_node;
+            dist_lut[index] = dist_node;
         }
     }
 
@@ -433,6 +437,5 @@ void inflate(string8 input, string8 out) {
             case 0b11: break; // reserved
         }
 
-        exit(1);
     }
 }
