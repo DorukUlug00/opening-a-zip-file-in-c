@@ -355,6 +355,30 @@ u64 _huff_impl(
             dist_lut[index] = lut_node;
         }
     }
+
+    while (bs->bit_pos < bs->bit_size) {
+        u32 ll_peek_bits = bs_peek(bs, max_ll_bits);
+        ll_lut_node ll_node = ll_lut[ll_peek_bits];
+        bs->bit_pos += ll_node.bits_used;
+
+        u32 code = ll_node.code;
+
+        if (code < 256) {
+            out[pos++] = code;
+        } else if (code == 256) {
+            break;
+        } else {
+            u32 length = ll_node.length_base + bs_take(bs, ll_node.extra_bits);
+
+            u32 dist_peek_bits = bs_peek(bs, max_dist_bits);
+            dist_lut_node dist_node = dist_lut[dist_peek_bits];
+            bs->bit_pos += dist_node.bits_used;
+
+            u32 dist = dist_node.dist_base + bs_take(bs, dist_node.extra_bits);
+        }
+    }
+
+    return pos;
 }
 
 u64 _dynamic_block(bitstream* bs, u8* out, u64 pos) {
