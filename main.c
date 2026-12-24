@@ -375,6 +375,11 @@ u64 _huff_impl(
             bs->bit_pos += dist_node.bits_used;
 
             u32 dist = dist_node.dist_base + bs_take(bs, dist_node.extra_bits);
+
+            while (length--) {
+                out[pos] = out[pos - dist];
+                pos++;
+            }
         }
     }
 
